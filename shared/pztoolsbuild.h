@@ -3,7 +3,7 @@
 
 #include <QString>
 
-#define PZTOOLS_BUILD_ID "20261119e"
+#define PZTOOLS_BUILD_ID "20261205"
 
 namespace PZToolsBuild {
 

@@ -375,7 +375,7 @@ bool mergeStraightPolylines(QPolygonF *left, const QPolygonF &right)
               [axis](const QPointF &first, const QPointF &second) {
         return axis(first) < axis(second);
     });
-    *left = QPolygonF({endpoints.first(), endpoints.last()});
+    *left = QVector<QPointF>{endpoints.first(), endpoints.last()};
     return true;
 }
 void stitchNavPolyline(QVector<NavPolylineRecord> *polylines,

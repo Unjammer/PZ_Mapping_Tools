@@ -6,6 +6,7 @@ include(../libtiled/libtiled.pri)
     LIBS += -L$$OUT_PWD/../../lib
 
 # Make sure the executable can find libtiled
+linux:QMAKE_RPATHDIR += lib ../lib
 
 greaterThan(QT_MAJOR_VERSION, 4) {
     QT += widgets

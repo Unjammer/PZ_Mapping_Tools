@@ -54,6 +54,7 @@ DEFINES += PZTOOLS_APP_ISSUE_NOTIFIER
     LIBS += -L$$OUT_PWD/../../lib
 
 # Make sure the Tiled executable can find libtiled
+linux:QMAKE_RPATHDIR += lib ../lib
 
 #MOC_DIR = .moc
 #UI_DIR = .uic

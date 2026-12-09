@@ -1,9 +1,20 @@
-# Build PZ Mapping Tools on Windows
+# Build PZ Mapping Tools
 
-The maintained target is Windows x64 with Qt 5.14.2 and MSVC. A complete
+The Windows x64 build uses Qt 5.14.2 and MSVC. For a native Linux build,
+follow [Build on Linux](#build-on-linux). A complete
 checkout builds WorldEd, TileZed and BuildingEd. The portable deployment
 script assembles their runtime and initial editor catalogues from that
 checkout and the compiler outputs.
+
+## Select the build identifier
+
+From the source root, run `python3 tools/prepare-build-id.py` (on Windows,
+`py -3 tools\prepare-build-id.py`) before compiling. This writes the local
+calendar date into the shared header. Windows and Linux use the same value.
+To designate another build on the same date, run the command once with
+`--next`. The first identifier uses the date alone, followed by `b`, `c`
+and subsequent suffixes for further builds. Choosing a new identifier
+checks the project's published tags and releases.
 
 ## Get the source and dependencies
 
@@ -137,5 +148,36 @@ source information with a release. See the [editor license](licenses/GPL-2.0.txt
 overview as `COPYING.txt` in the portable directory.
 
 The Windows package uses an app-local Visual C++ runtime. Wine and CrossOver
-remain experimental. Native Linux and macOS packaging paths are outside the
-maintained target.
+remain experimental.
+
+## Build on Linux
+
+On Ubuntu 26.04 x86-64, install the C++ compiler, GNU Make, Qt 5 development
+headers and Qt Linguist tools. The editors use the Qt Widgets, SVG, Network
+and OpenGL modules.
+
+```sh
+sudo apt install build-essential qt5-qmake qtbase5-dev qttools5-dev-tools libqt5svg5-dev libqt5opengl5-dev
+```
+
+Run these commands from the source directory containing this guide. Keep the
+compiler output on a Linux filesystem. Choose a separate writable directory
+for the installed editors. Set `JOBS` to suit your machine.
+
+```sh
+source_dir=$(pwd -P)
+python3 tools/prepare-build-id.py || exit 1
+compiler_dir="$HOME/.cache/pztools-build"
+destination="$source_dir/../build/PZTools-Qt5-Linux"
+mkdir -p "$compiler_dir/tilezed" "$compiler_dir/worlded"
+(cd "$compiler_dir/tilezed" && qmake "$source_dir/TileZed/tiled.pro" -spec linux-g++ CONFIG+=release && make -j"${JOBS:-4}") &&
+(cd "$compiler_dir/worlded" && qmake "$source_dir/WorldEd/PZWorldEd.pro" -spec linux-g++ CONFIG+=release && make -j"${JOBS:-4}") &&
+python3 tools/deploy-linux.py "$compiler_dir/tilezed" "$compiler_dir/worlded" "$destination"
+```
+
+Start `bin/TileZed`, `bin/BuildingEd` or `bin/PZWorldEd` in the installed
+directory. The deployment script installs the project libraries, map format
+plugins, translations and editor catalogues. It preserves existing user
+settings and catalogues. The standard installation uses the host's Qt 5
+runtime and its display plugins. The game preview requires the supported
+Windows game installation and Java runtime.

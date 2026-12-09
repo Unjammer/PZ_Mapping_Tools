@@ -9,8 +9,11 @@ namespace PZToolsPaths {
 
 inline QString editorExecutable(const QString &editorName)
 {
-    return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath(
-                editorName + QStringLiteral(".exe"));
+    QString fileName = editorName;
+#ifdef Q_OS_WIN
+    fileName += QStringLiteral(".exe");
+#endif
+    return QDir(QCoreApplication::applicationDirPath()).absoluteFilePath(fileName);
 }
 
 }

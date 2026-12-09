@@ -227,8 +227,20 @@ public:
 
     void registerMaterial(const QString &name, const QStringList &tiles);
 
+    struct Material {
+        QString name;
+        QString previewTile;
+    };
+    QVector<Material> materials() const;
+    int currentMaterialIndex() const;
+    void selectMaterial(int index);
+
     QString currentTile() const
     { return mTileName; }
+
+signals:
+    void materialsChanged();
+    void currentMaterialChanged();
 
 public slots:
     void activate();
@@ -238,7 +250,7 @@ private:
     void updateCursor(const QPointF &scenePos, bool force = true);
     int pickGrimeEnum(const QPointF &scenePos);
     void updateMaterialTile();
-    void cycleGrime();
+    int materialCount() const;
     void updateStatusText();
 
 private:

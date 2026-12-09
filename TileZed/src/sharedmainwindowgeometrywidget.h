@@ -1,6 +1,7 @@
 #ifndef SHAREDMAINWINDOWGEOMETRYWIDGET_H
 #define SHAREDMAINWINDOWGEOMETRYWIDGET_H
 #include "portablesettings.h"
+#include "../../shared/pztoolspaths.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -83,24 +84,20 @@ public:
                         mTargetWindow, requested);
             const QString sizeValue = QStringLiteral("%1x%2")
                     .arg(requested.width()).arg(requested.height());
-            const QString executableDirectory =
-                    QCoreApplication::applicationDirPath();
-            const QString currentExecutable = QFileInfo(
-                    QCoreApplication::applicationFilePath()).fileName();
+            const QString currentExecutable = QCoreApplication::applicationFilePath();
             const QStringList applications = {
-                QStringLiteral("TileZed.exe"),
-                QStringLiteral("BuildingEd.exe"),
-                QStringLiteral("PZWorldEd.exe")
+                QStringLiteral("TileZed"),
+                QStringLiteral("BuildingEd"),
+                QStringLiteral("PZWorldEd")
             };
             QStringList started;
             QStringList failed;
             for (const QString &application : applications) {
-                if (application.compare(currentExecutable,
+                const QString executable = PZToolsPaths::editorExecutable(application);
+                if (executable.compare(currentExecutable,
                                         Qt::CaseInsensitive) == 0) {
                     continue;
                 }
-                const QString executable = QDir(executableDirectory)
-                        .filePath(application);
                 if (!QFileInfo::exists(executable)) {
                     failed += application;
                     continue;
@@ -113,7 +110,7 @@ public:
                             sizeValue);
                 process.setProcessEnvironment(environment);
                 process.setProgram(executable);
-                process.setWorkingDirectory(executableDirectory);
+                process.setWorkingDirectory(QCoreApplication::applicationDirPath());
                 if (process.startDetached())
                     started += application;
                 else

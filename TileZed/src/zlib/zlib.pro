@@ -6,7 +6,11 @@ TARGET = zlib1
 CONFIG -= app_bundle
 CONFIG -= qt
 
-DEFINES += ZLIB_DLL
+win32:DEFINES += ZLIB_DLL
+linux {
+    QMAKE_CFLAGS += -std=gnu17
+    DEFINES += HAVE_UNISTD_H
+}
 
 isEmpty(INSTALL_ONLY_BUILD) {
     target.path = $${LIBDIR}

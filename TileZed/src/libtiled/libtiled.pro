@@ -4,6 +4,7 @@ include(../zlib/zlib.pri)
 
 TEMPLATE = lib
 TARGET = tiled
+linux:QMAKE_RPATHDIR += .
 isEmpty(INSTALL_ONLY_BUILD) {
     target.path = $${LIBDIR}
     INSTALLS += target

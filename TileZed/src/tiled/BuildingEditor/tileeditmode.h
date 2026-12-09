@@ -41,6 +41,7 @@ class BuildingTilesetDock;
 class CategoryDock;
 class EditModeStatusBar;
 class EmbeddedMainWindow;
+class FloorGrimePalette;
 
 class TileEditModeToolBar;
 class TileEditModePerDocumentStuff;
@@ -89,6 +90,7 @@ public slots:
 
 private:
     void createTilePalette();
+    void showFloorGrimePalette();
     void updatePaletteBrush();
     void updatePaletteVisibility();
 
@@ -102,6 +104,7 @@ private:
     BuildingTileInspector *mTileInspector;
     BuildingTilesetDock *mTilesetDock;
     Tiled::Internal::TilePaletteWindow *mTilePalette = nullptr;
+    FloorGrimePalette *mFloorGrimePalette = nullptr;
     bool mPaletteTilesDirty = false;
     bool mFirstTimeSeen;
 

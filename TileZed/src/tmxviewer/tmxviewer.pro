@@ -18,6 +18,7 @@ greaterThan(QT_MAJOR_VERSION, 4) {
     LIBS += -L$$OUT_PWD/../../lib
 
 # Make sure the executable can find libtiled
+linux:QMAKE_RPATHDIR += lib ../lib
 
 SOURCES += main.cpp \
          tmxviewer.cpp

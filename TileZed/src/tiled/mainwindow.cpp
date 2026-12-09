@@ -2567,10 +2567,9 @@ void MainWindow::depthMapEditor()
 }
 void MainWindow::launchWorldEd()
 {
-    QString path = QApplication::applicationDirPath();
-    path += QLatin1String("/PZWorldEd.exe");
+    QString path = PZToolsPaths::editorExecutable(QStringLiteral("PZWorldEd"));
     if (!QFileInfo(path).exists())
-        path = QApplication::applicationDirPath() + QLatin1String("/../WorldEd/PZWorldEd.exe");
+        path = PZToolsPaths::editorExecutable(QStringLiteral("../WorldEd/PZWorldEd"));
     path = QDir::cleanPath(path);
     path = QDir::toNativeSeparators(path);
     if (QFileInfo(path).exists()) {

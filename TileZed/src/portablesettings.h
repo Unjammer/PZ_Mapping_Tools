@@ -24,6 +24,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#ifdef Q_OS_WIN
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -31,6 +32,9 @@
 #include <psapi.h>
 #ifdef _MSC_VER
 #pragma comment(lib, "user32.lib")
+#endif
+#else
+#include "../../shared/linuxmachinediagnostics.h"
 #endif
 namespace PortableSettings {
 static const int SETTINGS_SCHEMA_VERSION = 2;
@@ -536,6 +540,7 @@ inline void configure()
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, path);
     QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, path);
 }
+#ifdef Q_OS_WIN
 inline QString cpuDescription()
 {
     QSettings cpuRegistry(
@@ -602,6 +607,12 @@ inline QStringList graphicsAdapterDescriptions()
     }
     return adapters;
 }
+#else
+using LinuxMachineDiagnostics::cpuDescription;
+using LinuxMachineDiagnostics::totalPhysicalMemoryBytes;
+using LinuxMachineDiagnostics::availablePhysicalMemoryBytes;
+using LinuxMachineDiagnostics::graphicsAdapterDescriptions;
+#endif
 inline QString gibibytes(quint64 bytes)
 {
     return bytes == 0
@@ -609,6 +620,7 @@ inline QString gibibytes(quint64 bytes)
             : QStringLiteral("%1 GiB").arg(
                   double(bytes) / (1024.0 * 1024.0 * 1024.0), 0, 'f', 1);
 }
+#ifdef Q_OS_WIN
 inline quint64 currentProcessMemoryBytes()
 {
     typedef BOOL (WINAPI *GetProcessMemoryInfoFunction)(
@@ -628,6 +640,9 @@ inline quint64 currentProcessMemoryBytes()
     }
     return quint64(counters.WorkingSetSize);
 }
+#else
+using LinuxMachineDiagnostics::currentProcessMemoryBytes;
+#endif
 inline void logMachineDiagnostics()
 {
     qInfo().noquote()
@@ -716,6 +731,7 @@ inline void messageHandler(QtMsgType type,
     if (type == QtFatalMsg)
         std::abort();
 }
+#ifdef Q_OS_WIN
 inline LONG WINAPI unhandledExceptionLogger(EXCEPTION_POINTERS *exceptionInfo)
 {
     if (exceptionInfo && exceptionInfo->ExceptionRecord) {
@@ -752,6 +768,7 @@ inline LONG WINAPI unhandledExceptionLogger(EXCEPTION_POINTERS *exceptionInfo)
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }
+#endif
 inline void terminateLogger()
 {
     qCritical() << "Unhandled C++ exception or std::terminate()";
@@ -793,7 +810,9 @@ inline QString installLogging()
 #ifdef PZTOOLS_APP_ISSUE_NOTIFIER
     AppIssueNotifier::initialize();
 #endif
+#ifdef Q_OS_WIN
     SetUnhandledExceptionFilter(unhandledExceptionLogger);
+#endif
     std::set_terminate(terminateLogger);
     qInfo().noquote() << "Logging to" << QDir::toNativeSeparators(filePath);
     qInfo().noquote() << "Installation root" << QDir::toNativeSeparators(installRootPath());

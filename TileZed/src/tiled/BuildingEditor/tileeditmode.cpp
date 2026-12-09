@@ -31,6 +31,7 @@
 #include "buildingpreferences.h"
 #include "buildingtemplates.h"
 #include "buildingtiles.h"
+#include "buildingtilesdialog.h"
 #include "buildingtilesetdock.h"
 #include "buildingtiletools.h"
 #include "editmodestatusbar.h"
@@ -39,15 +40,27 @@
 #include "zoomable.h"
 #include "tileselectionscope.h"
 #include "../tilepalettewindow.h"
+#include "tile.h"
 #include "tilemetainfomgr.h"
 #include "tileset.h"
 #include "tilesetmanager.h"
 
+#include <QAbstractListModel>
 #include <QAction>
+#include <QCache>
 #include <QComboBox>
+#include <QDialog>
 #include <QDir>
+#include <QGuiApplication>
+#include <QLineEdit>
+#include <QListView>
 #include <QMainWindow>
+#include <QScreen>
+#include <QSortFilterProxyModel>
 #include <QStackedWidget>
+#include <QStyle>
+#include <QStyledItemDelegate>
+#include <QTabBar>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
@@ -58,6 +71,186 @@
 #define docman() BuildingDocumentMgr::instance()
 
 using namespace BuildingEditor;
+
+namespace BuildingEditor {
+
+class FloorGrimeMaterialDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &) const override
+    {
+        return QSize(86, option.decorationSize.height() + option.fontMetrics.height() + 8);
+    }
+
+protected:
+    void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+    {
+        const QSize size = option->decorationSize;
+        QStyledItemDelegate::initStyleOption(option, index);
+        option->features |= QStyleOptionViewItem::HasDecoration;
+        option->decorationSize = size;
+    }
+};
+
+class FloorGrimeMaterialModel : public QAbstractListModel
+{
+public:
+    explicit FloorGrimeMaterialModel(QListView *view) : QAbstractListModel(view), mView(view) {}
+
+    void refresh()
+    {
+        beginResetModel();
+        mMaterials = FloorGrimeTileTool::instance()->materials();
+        mIcons.clear();
+        endResetModel();
+    }
+
+    int rowCount(const QModelIndex &parent = {}) const override
+    {
+        return parent.isValid() ? 0 : mMaterials.size();
+    }
+
+    QVariant data(const QModelIndex &index, int role) const override
+    {
+        if (!index.isValid() || index.row() >= mMaterials.size())
+            return {};
+        const auto &material = mMaterials.at(index.row());
+        if (role == Qt::DisplayRole || role == Qt::AccessibleTextRole)
+            return material.name;
+        if (role == Qt::ToolTipRole)
+            return QStringLiteral("<span>%1</span>").arg(material.name.toHtmlEscaped());
+        if (role != Qt::DecorationRole)
+            return {};
+        if (const QIcon *icon = mIcons.object(index.row()))
+            return *icon;
+        QString sheetName;
+        int id;
+        if (!BuildingTilesMgr::parseTileName(material.previewTile, sheetName, id))
+            return {};
+        auto *sheet = Tiled::Internal::TileMetaInfoMgr::instance()->tileset(sheetName);
+        const auto *tile = sheet && sheet->isLoaded() ? sheet->tileAt(id) : nullptr;
+        if (!tile || sheet->isMissing())
+            return mView->style()->standardIcon(QStyle::SP_MessageBoxWarning);
+        if (tile->image().isNull())
+            return {};
+        const qreal ratio = mView->devicePixelRatioF();
+        auto pixmap = QPixmap::fromImage(tile->image().scaled(mView->iconSize() * ratio,
+                                            Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        pixmap.setDevicePixelRatio(ratio);
+        QIcon icon(pixmap);
+        mIcons.insert(index.row(), new QIcon(icon));
+        return icon;
+    }
+
+private:
+    QListView *mView;
+    QVector<FloorGrimeTileTool::Material> mMaterials;
+    mutable QCache<int, QIcon> mIcons;
+};
+
+class FloorGrimePalette : public QDialog
+{
+public:
+    explicit FloorGrimePalette(QWidget *parent) : QDialog(parent, Qt::Tool)
+    {
+        setObjectName(QStringLiteral("floorGrimePalette"));
+        setWindowTitle(tr("Floor Grime Materials"));
+        setAttribute(Qt::WA_ShowWithoutActivating);
+        resize(395, 280);
+        auto *layout = new QVBoxLayout(this);
+        mFilter = new QLineEdit(this);
+        mFilter->setPlaceholderText(tr("Filter materials"));
+        mFilter->setClearButtonEnabled(true);
+        layout->addWidget(mFilter);
+        mList = new QListView(this);
+        mList->setObjectName(QStringLiteral("floorGrimeMaterials"));
+        mList->setViewMode(QListView::IconMode);
+        mList->setMovement(QListView::Static);
+        mList->setResizeMode(QListView::Adjust);
+        mList->setUniformItemSizes(true);
+        mList->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        mList->setTextElideMode(Qt::ElideMiddle);
+        mList->setWordWrap(false);
+        mList->setIconSize(QSize(64, 52));
+        mList->setItemDelegate(new FloorGrimeMaterialDelegate(mList));
+        layout->addWidget(mList);
+        mList->setFocus();
+
+        mModel = new FloorGrimeMaterialModel(mList);
+        mProxy = new QSortFilterProxyModel(this);
+        mProxy->setSourceModel(mModel);
+        mProxy->setFilterCaseSensitivity(Qt::CaseInsensitive);
+        mList->setModel(mProxy);
+        connect(mFilter, &QLineEdit::textChanged, mProxy, &QSortFilterProxyModel::setFilterFixedString);
+        connect(mFilter, &QLineEdit::returnPressed, this, [this] {
+            choose(mList->currentIndex().isValid() ? mList->currentIndex() : mProxy->index(0, 0));
+        });
+        connect(mList, &QListView::clicked, this, &FloorGrimePalette::choose);
+        connect(mList, &QListView::activated, this, &FloorGrimePalette::choose);
+        auto *tool = FloorGrimeTileTool::instance();
+        connect(tool, &FloorGrimeTileTool::currentMaterialChanged, this, &FloorGrimePalette::showCurrent);
+        const auto refreshVisible = [this] { if (isVisible()) refresh(); };
+        connect(tool, &FloorGrimeTileTool::materialsChanged, this, refreshVisible);
+        connect(BuildingTilesDialog::instance(), &BuildingTilesDialog::edited, this, refreshVisible);
+        connect(Tiled::Internal::TileMetaInfoMgr::instance(), &Tiled::Internal::TileMetaInfoMgr::tilesetCatalogLoaded,
+                this, refreshVisible);
+        connect(ToolManager::instance(), &ToolManager::currentToolChanged, this, [this, tool](BaseTool *current) {
+            if (current != tool)
+                hide();
+        });
+    }
+
+    void openAt(QWidget *button)
+    {
+        mFilter->clear();
+        refresh();
+        if (!isVisible()) {
+            QPoint pos = button->mapToGlobal(QPoint(0, button->height()));
+            if (auto *screen = QGuiApplication::screenAt(pos)) {
+                const QRect bounds = screen->availableGeometry();
+                pos.setX(qMax(bounds.left(), qMin(pos.x(), bounds.right() - width() + 1)));
+                if (pos.y() + height() > bounds.bottom())
+                    pos.setY(qMax(bounds.top(), button->mapToGlobal(QPoint()).y() - height()));
+            }
+            move(pos);
+        }
+        show();
+        raise();
+    }
+
+private:
+    void refresh()
+    {
+        mModel->refresh();
+        showCurrent();
+    }
+
+    void showCurrent()
+    {
+        const int row = FloorGrimeTileTool::instance()->currentMaterialIndex();
+        const auto index = mProxy->mapFromSource(mModel->index(row, 0));
+        mList->setCurrentIndex(index);
+        if (index.isValid())
+            mList->scrollTo(index);
+    }
+
+    void choose(const QModelIndex &index)
+    {
+        if (isVisible() && index.isValid()) {
+            FloorGrimeTileTool::instance()->selectMaterial(mProxy->mapToSource(index).row());
+            hide();
+        }
+    }
+
+    QLineEdit *mFilter;
+    QListView *mList;
+    FloorGrimeMaterialModel *mModel;
+    QSortFilterProxyModel *mProxy;
+};
+
+}
 
 /////
 
@@ -335,6 +528,8 @@ TileEditMode::TileEditMode(QObject *parent) :
 
     setWidget(mMainWindow);
 
+    connect(BuildingEditorWindow::instance()->actionIface()->actionFloorGrime, &QAction::triggered,
+            this, &TileEditMode::showFloorGrimePalette);
     connect(mToolBar->mTilePaletteAction, &QAction::triggered,
             this, &TileEditMode::updatePaletteVisibility);
     connect(mTilesetDock, &BuildingTilesetDock::addTileToPalette, this, [this](const QString &sheet, int id) {
@@ -461,6 +656,16 @@ void TileEditMode::documentTabCloseRequested(int index)
 
 void TileEditMode::updateActions()
 {
+}
+
+void TileEditMode::showFloorGrimePalette()
+{
+    if (!isActive() || !mCurrentDocument || !FloorGrimeTileTool::instance()->isCurrent())
+        return;
+    QWidget *button = mToolBar->widgetForAction(FloorGrimeTileTool::instance()->action());
+    if (!mFloorGrimePalette)
+        mFloorGrimePalette = new FloorGrimePalette(BuildingEditorWindow::instance());
+    mFloorGrimePalette->openAt(button && button->isVisible() ? button : mTabWidget->tabBar());
 }
 
 void TileEditMode::createTilePalette()

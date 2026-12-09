@@ -1,6 +1,7 @@
 #ifndef SHAREDMAINWINDOWGEOMETRYWIDGET_H
 #define SHAREDMAINWINDOWGEOMETRYWIDGET_H
 #include "portablesettings.h"
+#include "../../shared/pztoolspaths.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -86,21 +87,19 @@ public:
             const QString executableDirectory =
                     QCoreApplication::applicationDirPath();
             const QString currentExecutable = QFileInfo(
-                    QCoreApplication::applicationFilePath()).fileName();
+                    QCoreApplication::applicationFilePath()).absoluteFilePath();
             const QStringList applications = {
-                QStringLiteral("TileZed.exe"),
-                QStringLiteral("BuildingEd.exe"),
-                QStringLiteral("PZWorldEd.exe")
+                QStringLiteral("TileZed"),
+                QStringLiteral("BuildingEd"),
+                QStringLiteral("PZWorldEd")
             };
             QStringList started;
             QStringList failed;
             for (const QString &application : applications) {
-                if (application.compare(currentExecutable,
-                                        Qt::CaseInsensitive) == 0) {
+                const QString executable = PZToolsPaths::editorExecutable(application);
+                if (executable.compare(currentExecutable, Qt::CaseInsensitive) == 0) {
                     continue;
                 }
-                const QString executable = QDir(executableDirectory)
-                        .filePath(application);
                 if (!QFileInfo::exists(executable)) {
                     failed += application;
                     continue;

@@ -1,4 +1,6 @@
-tolua_exe = $$shell_path($$top_builddir/tolua.exe)
+tolua_exe = $$top_builddir/tolua
+win32:tolua_exe = $${tolua_exe}.exe
+tolua_exe = $$shell_path($$tolua_exe)
 
 tolua.name = tolua generator
 tolua.input = TOLUA_PKG

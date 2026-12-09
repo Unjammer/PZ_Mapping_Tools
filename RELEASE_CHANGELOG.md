@@ -2,6 +2,12 @@
 
 These changes apply to the source tree after the [Build 20261119d Windows release](https://github.com/Unjammer/PZ_Mapping_Tools/releases/tag/43.00B261119d).
 
+- WorldEd, TileZed and BuildingEd can be built natively on Linux x86-64
+  with Qt 5. See the [Linux build and installation guide](BUILDING.md#build-on-linux).
+- In BuildingEd's Tile mode, select **Floor Grime** to choose a material
+  by thumbnail. The picker includes entries from **Building Tiles > Grime - Floors**
+  and brushes registered with Lua when enabled. Picking a material keeps the
+  current direction. **Shift** cycles from the selected material.
 - The README opens with the WorldEd map of Muldraugh. Editing and export
   procedures, including the LOT source commands, are in the
   [feature reference](docs/Feature-Reference.md).

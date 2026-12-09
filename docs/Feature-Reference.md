@@ -431,6 +431,7 @@ placement in WorldEd to position a building below ground.
 |---|---|
 | Pick a room or remove an object | In Iso, right-click with **Pencil** to pick a room. With **Furniture** or **Roof**, right-click removes that object. **Shift+right-click** opens the context menu in isometric modes. |
 | Reuse a tile stamp | In Tile mode, right-drag with **Draw Tiles** to copy a rectangle. A single right-click releases the stamp. |
+| Choose a Floor Grime material | In Tile mode, select **Floor Grime** (the **G** button) and click a material thumbnail. Right-drag to set the direction and left-click to paint. **Shift** advances from the material you selected. |
 | Inspect a stack of tiles | In Tile mode open **View > Views > Tile Layers at Cursor**. **Shift+click** with **Pick Tiles** holds the square. Double-click a row to activate its layer and reveal its tile. |
 | Find a transparent gap | Turn on **View > Gap Check Background** in Iso, Tile or Attributes mode. Hide lower floors or backing layers if they cover the opening. Exposed gaps show magenta. |
 | See behind walls | **View > Show Walls** or **Ctrl+Shift+W** toggles walls, trim, grime, roof caps, frames, windows, curtains and doors in Iso, Tile and Attributes modes. Furniture remains visible. The toggle preserves individual layer settings. |

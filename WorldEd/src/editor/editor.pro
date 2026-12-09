@@ -23,6 +23,7 @@ msvc {
 }
 
 TARGET = PZWorldEd
+linux:QMAKE_RPATHDIR += lib ../lib
 TEMPLATE = app
 #target.path = $${PREFIX}/bin
 #INSTALLS += target

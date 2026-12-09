@@ -19,3 +19,4 @@ include(../libtiled/libtiled.pri)
     LIBS += -L$$OUT_PWD/../../../lib
 
 # Set rpath so that the plugin will resolve libtiled correctly
+linux:QMAKE_RPATHDIR += ../../lib

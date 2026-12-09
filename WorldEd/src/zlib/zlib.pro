@@ -6,7 +6,8 @@ TARGET = zlib1
 CONFIG -= app_bundle
 CONFIG -= qt
 
-DEFINES += ZLIB_DLL
+win32:DEFINES += ZLIB_DLL
+linux:DEFINES += HAVE_UNISTD_H
 
 #target.path = $${LIBDIR}
 #INSTALLS += target

@@ -31,6 +31,7 @@
 #include <QDebug>
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsPolygonItem>
+#include <QLineEdit>
 #include <QStyleOptionGraphicsItem>
 #include <QUndoStack>
 
@@ -866,17 +867,18 @@ FloorGrimeTileTool::FloorGrimeTileTool() :
 {
     connect(BuildingPreferences::instance(), &BuildingPreferences::luaFloorGrimeEnabledChanged,
             this, [this](bool enabled) {
-        if (enabled || mCustomEntry < 0)
-            return;
-        mCustomEntry = -1;
-        mMouseDown = false;
-        if (mRotating && mEditor)
-            mEditor->setHighlightRoomLock(false);
-        mRotating = false;
-        updateMaterialTile();
-        if (mEditor)
-            updateCursor(mMouseScenePos);
-        updateStatusText();
+        if (!enabled && mCustomEntry >= 0) {
+            mCustomEntry = -1;
+            mMouseDown = false;
+            if (mRotating && mEditor)
+                mEditor->setHighlightRoomLock(false);
+            mRotating = false;
+            updateMaterialTile();
+            if (mEditor)
+                updateCursor(mMouseScenePos);
+            updateStatusText();
+        }
+        emit materialsChanged();
     });
     updateStatusText();
 }
@@ -954,12 +956,15 @@ void FloorGrimeTileTool::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 void FloorGrimeTileTool::currentModifiersChanged(Qt::KeyboardModifiers modifiers)
 {
     if (!mMouseDown) {
-        if ((modifiers & Qt::ShiftModifier) && !(mModifiers & Qt::ShiftModifier)) {
-            cycleGrime();
-        }
         mErasing = controlModifier();
-        updateCursor(mMouseScenePos);
-        updateStatusText();
+        const int count = materialCount();
+        if ((modifiers & Qt::ShiftModifier) && !(mModifiers & Qt::ShiftModifier) && count
+                && !qobject_cast<QLineEdit *>(QApplication::focusWidget())) {
+            selectMaterial((currentMaterialIndex() + 1) % count);
+        } else {
+            updateCursor(mMouseScenePos);
+            updateStatusText();
+        }
     }
     mModifiers = modifiers;
 }
@@ -981,6 +986,7 @@ void FloorGrimeTileTool::registerMaterial(const QString &name, const QStringList
     if (mEditor && !mMouseDown)
         updateCursor(mMouseScenePos);
     updateStatusText();
+    emit materialsChanged();
 }
 
 void FloorGrimeTileTool::activate()
@@ -1110,16 +1116,47 @@ void FloorGrimeTileTool::updateMaterialTile()
     mTileName = entry->isNone() ? QString() : entry->tile(mFloorGrime)->name();
 }
 
-void FloorGrimeTileTool::cycleGrime()
+int FloorGrimeTileTool::materialCount() const
 {
     const int stock = BuildingTilesMgr::instance()->catGrimeFloor()->entryCount();
-    const int count = stock + (BuildingPreferences::instance()->luaFloorGrimeEnabled() ? mMaterialTiles.size() : 0);
-    if (count > 0) {
-        const int current = mCustomEntry < 0 ? mFloorGrimeEntry : stock + mCustomEntry;
-        const int next = (current + 1) % count;
-        mCustomEntry = next < stock ? -1 : next - stock;
-        mFloorGrimeEntry = next < stock ? next : 0;
+    return stock + (BuildingPreferences::instance()->luaFloorGrimeEnabled() ? mMaterialTiles.size() : 0);
+}
+
+int FloorGrimeTileTool::currentMaterialIndex() const
+{
+    const int stock = BuildingTilesMgr::instance()->catGrimeFloor()->entryCount();
+    if (mCustomEntry >= 0)
+        return stock + mCustomEntry;
+    return mFloorGrimeEntry < stock ? mFloorGrimeEntry : (stock ? 0 : -1);
+}
+
+QVector<FloorGrimeTileTool::Material> FloorGrimeTileTool::materials() const
+{
+    auto *category = BuildingTilesMgr::instance()->catGrimeFloor();
+    QVector<Material> result;
+    const int count = materialCount();
+    result.reserve(count);
+    for (BuildingTileEntry *entry : category->entries()) {
+        QString preview;
+        for (int orientation = 0; orientation < entry->tileCount() && preview.isEmpty(); ++orientation)
+            preview = entry->tile(orientation)->name();
+        result.append(Material{preview.isEmpty() ? tr("Material %1").arg(result.size() + 1) : preview, preview});
     }
+    for (int i = 0; result.size() < count; ++i)
+        result.append(Material{mMaterialNames.at(i), mMaterialTiles.at(i).at(BTC_GrimeFloor::West)});
+    return result;
+}
+
+void FloorGrimeTileTool::selectMaterial(int index)
+{
+    if (!mEditor || mMouseDown || index < 0 || index >= materialCount())
+        return;
+    const int stock = BuildingTilesMgr::instance()->catGrimeFloor()->entryCount();
+    mCustomEntry = index < stock ? -1 : index - stock;
+    mFloorGrimeEntry = index < stock ? index : 0;
+    updateCursor(mMouseScenePos);
+    updateStatusText();
+    emit currentMaterialChanged();
 }
 
 void FloorGrimeTileTool::updateStatusText()

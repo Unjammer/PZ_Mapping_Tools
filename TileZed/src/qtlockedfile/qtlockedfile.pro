@@ -13,7 +13,8 @@ DEFINES += QT_NO_CAST_FROM_ASCII \
 HEADERS += qtlockedfile.h
 SOURCES += qtlockedfile.cpp
 
-SOURCES += qtlockedfile_win.cpp
+win32:SOURCES += qtlockedfile_win.cpp
+unix:SOURCES += qtlockedfile_unix.cpp
 
 win32:contains(TEMPLATE, lib):contains(CONFIG, shared) {
     DEFINES += QT_QTLOCKEDFILE_EXPORT=__declspec(dllexport)

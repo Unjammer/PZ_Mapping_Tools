@@ -4,6 +4,7 @@ include(../zlib/zlib.pri)
 
 TEMPLATE = lib
 TARGET = worlded
+linux:QMAKE_RPATHDIR += .
 #target.path = $${LIBDIR}
 #INSTALLS += target
 DESTDIR = ../../lib

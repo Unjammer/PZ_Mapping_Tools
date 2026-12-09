@@ -1,8 +1,9 @@
 # PZTools Unofficial
 
 Build maps for Project Zomboid with **WorldEd**, **TileZed**, and **BuildingEd**.
-This community-maintained Windows x64 edition supports Build 42, basements,
-legacy 300 × 300 cells, and native 256 × 256 cells.
+The editors support Build 42, basements, legacy 300 × 300 cells, and native
+256 × 256 cells. Download the Windows x64 release below or build the three
+editors from source on Linux x86-64.
 
 [Download for Windows](https://github.com/Unjammer/PZ_Mapping_Tools/releases/latest) · [Release notes](RELEASE_CHANGELOG.md) · [Documentation](DOCUMENTATION.md)
 
@@ -14,7 +15,7 @@ legacy 300 × 300 cells, and native 256 × 256 cells.
 | --- | --- |
 | [WorldEd](docs/Feature-Reference.md#pzworlded) | Lay out a world in a `.pzw` project, place buildings and zones, preview selected cells in the game, and generate lots. |
 | [TileZed](docs/Feature-Reference.md#tilezed) | Paint terrain and tile layers in `.tmx` maps, build Automapper rules, and edit the properties of custom tiles. |
-| [BuildingEd](docs/Feature-Reference.md#buildinged) | Build a `.tbx` one floor at a time, from basements to roofs. Draw rooms, place furniture, and paint individual tiles. |
+| [BuildingEd](docs/Feature-Reference.md#buildinged) | Build a `.tbx` one floor at a time, from basements to roofs. Draw rooms, place furniture, paint tiles, and choose Floor Grime materials from a visual palette. |
 
 ## First setup
 
@@ -30,7 +31,7 @@ release includes the editors and their configuration. You supply the game assets
 - **Editing a map or building** · [Feature reference](docs/Feature-Reference.md) · [Offline user guide](docs/TileZed/PZToolsGuide.html)
 - **Working with custom tiles** · [TileDef properties and cleanup](docs/PZ-TileDef-Comparator-and-Snow-Editor.md) · [TileSetZ](docs/TileSetZ.md)
 - **Troubleshooting** · [FAQ](docs/FAQ.md) · [Finding the right log](docs/Diagnostics-and-Logs.md) · [Report an issue](https://github.com/Unjammer/PZ_Mapping_Tools/issues)
-- **Building from source** · [Windows build instructions](BUILDING.md)
+- **Building from source** · [Windows build instructions](BUILDING.md) · [Linux build instructions](BUILDING.md#build-on-linux)
 
 ## Why do unofficial mapping tools exist?
 
